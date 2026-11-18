@@ -126,9 +126,18 @@ def validate_startup_config(cfg) -> None:
 async def lifespan(app: FastAPI):
     validate_startup_config(settings)
 
-    # Startup: initialise Qdrant collection
+    # Startup: initialise Qdrant collection. Unguarded, an unreachable Qdrant
+    # stopped the whole app booting - phone line, chat, analytics and the demo
+    # with it - when only retrieval depends on it. Qdrant Cloud suspends idle
+    # free clusters, so this is an expected state, not a corrupt deploy. Boot
+    # degraded instead; retrieval falls back to NO_MATCH (app/rag/store.py).
     client = await get_qdrant(settings)
-    await ensure_collection(client, settings)
+    try:
+        await ensure_collection(client, settings)
+    except Exception:
+        logging.getLogger("nexadesk").exception(
+            "Qdrant unreachable at startup; booting without the knowledge base"
+        )
 
     # Webhook retry loop — runs every 60s in the background
     async def _retry_loop():
@@ -223,6 +232,33 @@ app.include_router(mcp_router,          prefix="/mcp",          tags=["mcp"])
 @app.get("/health")
 async def health():
     return {"status": "ok", "app": settings.APP_NAME}
+
+
+@app.get("/health/knowledge")
+async def health_knowledge():
+    """
+    One real vector search, called daily by the `qdrant-keepalive` pg_cron job
+    (migrations/0010). Qdrant Cloud suspends a free cluster after a week with
+    no requests and deletes it four weeks later. `/health` keeps Render awake
+    but never touches Qdrant, so a quiet fortnight on the site suspended the
+    knowledge base on 2026-10-27 while every uptime check stayed green. Kept
+    separate from `/health` on purpose: Render's health check must not restart
+    a working phone line because Qdrant is down.
+    """
+    from fastapi.responses import JSONResponse
+
+    try:
+        client = await get_qdrant(settings)
+        await client.search(
+            collection_name=settings.QDRANT_COLLECTION,
+            query_vector=[0.01] * settings.EMBED_DIMENSIONS,
+            limit=1,
+            with_payload=False,
+        )
+    except Exception as exc:
+        logging.getLogger("nexadesk").warning("knowledge health check failed: %r", exc)
+        return JSONResponse({"knowledge": "unreachable"}, status_code=503)
+    return {"knowledge": "ok"}
 
 
 # ── Serve React dashboard (production) ───────────────────────────────────────

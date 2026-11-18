@@ -1,3 +1,4 @@
+import logging
 import re
 from typing import Optional
 from uuid import uuid4
@@ -13,6 +14,11 @@ from app.rag.embedder import embed_single, embed_texts
 from app.rag.chunker import Chunk
 
 settings = get_settings()
+logger = logging.getLogger("nexadesk.rag")
+
+def _no_match() -> dict:
+    # A function, not a shared dict: a shallow copy would share `chunks`.
+    return {"confidence": "NO_MATCH", "chunks": [], "max_score": 0.0, "context_text": ""}
 
 # Confidence thresholds, in two sets, because the two scoring paths are not on
 # the same scale.
@@ -166,25 +172,33 @@ async def query_with_confidence(
         from app.dependencies import _qdrant_client
         client = _qdrant_client
 
-    query_vector = await embed_single(query)
-
     conditions = [FieldCondition(key="company_id", match=MatchValue(value=company_id))]
     if property_id:
         conditions.append(FieldCondition(key="property_id", match=MatchValue(value=property_id)))
 
     # Fetch 3× candidates so Jina has a wider pool to re-rank
     fetch_k = top_k * 3
-    results = await client.search(
-        collection_name=settings.QDRANT_COLLECTION,
-        query_vector=query_vector,
-        query_filter=Filter(must=conditions),
-        limit=fetch_k,
-        score_threshold=SCORE_MIN,
-        with_payload=True,
-    )
+    # An unreachable knowledge base must cost the answer, not the conversation.
+    # Qdrant Cloud suspends an idle free cluster (it did, 2026-10-27), and with
+    # this call unguarded every chat message became an HTTP 500 and every phone
+    # turn an exception. NO_MATCH routes the reply through the weak-match path,
+    # which says what it doesn't know and hands over the email address.
+    try:
+        query_vector = await embed_single(query)
+        results = await client.search(
+            collection_name=settings.QDRANT_COLLECTION,
+            query_vector=query_vector,
+            query_filter=Filter(must=conditions),
+            limit=fetch_k,
+            score_threshold=SCORE_MIN,
+            with_payload=True,
+        )
+    except Exception:
+        logger.exception("knowledge search failed; answering without the knowledge base")
+        return _no_match()
 
     if not results:
-        return {"confidence": "NO_MATCH", "chunks": [], "max_score": 0.0, "context_text": ""}
+        return _no_match()
 
     candidates = [
         {
@@ -269,28 +283,34 @@ async def technical_context(
         from app.dependencies import _qdrant_client
         client = _qdrant_client
 
-    query_vector = await embed_single(query)
     # Filtered in Python rather than in Qdrant: the collection has no keyword
     # index on `filename`, and a filter on an unindexed payload key is a 400,
     # not a slow query. Creating one would be a live schema change for a corpus
     # of a few dozen chunks, so instead the scan is wide enough to reach every
     # technical chunk and the unwanted documents are dropped on the way out.
-    results = await client.search(
-        collection_name=settings.QDRANT_COLLECTION,
-        query_vector=query_vector,
-        query_filter=Filter(must=[
-            FieldCondition(key="company_id", match=MatchValue(value=company_id))
-        ]),
-        limit=_TECHNICAL_SCAN_LIMIT,
-        # No score_threshold, unlike the open search. SCORE_MIN exists to stop
-        # an unrelated question dragging in a random listing, but here the
-        # documents have already been chosen as the right ones, so a low cosine
-        # score only means the question was broad. Measured: with the threshold
-        # on, "how is this built, what is the architecture?" left TWO of the 22
-        # technical chunks standing and the one naming the stack was not among
-        # them; with it off, the stack and model chunks rank 3rd and 4th.
-        with_payload=True,
-    )
+    try:
+        query_vector = await embed_single(query)
+        results = await client.search(
+            collection_name=settings.QDRANT_COLLECTION,
+            query_vector=query_vector,
+            query_filter=Filter(must=[
+                FieldCondition(key="company_id", match=MatchValue(value=company_id))
+            ]),
+            limit=_TECHNICAL_SCAN_LIMIT,
+            # No score_threshold, unlike the open search. SCORE_MIN exists to stop
+            # an unrelated question dragging in a random listing, but here the
+            # documents have already been chosen as the right ones, so a low cosine
+            # score only means the question was broad. Measured: with the threshold
+            # on, "how is this built, what is the architecture?" left TWO of the 22
+            # technical chunks standing and the one naming the stack was not among
+            # them; with it off, the stack and model chunks rank 3rd and 4th.
+            with_payload=True,
+        )
+    except Exception:
+        # Same reasoning as query_with_confidence: "" is the documented
+        # "behave as before" value, and the open search reports the outage.
+        logger.exception("technical search failed; continuing without it")
+        return ""
 
     wanted = set(filenames)
     kept = [
