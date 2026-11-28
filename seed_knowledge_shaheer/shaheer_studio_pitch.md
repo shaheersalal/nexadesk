@@ -45,14 +45,14 @@ employee or adding him to a team go to contact@shaheer.dev.
 ## What he builds - three things, deliberately not more
 
 **AI Receptionists & Lead Systems** - for businesses that lose leads after
-hours or waste time on manual qualification. Multi-channel (WhatsApp, voice,
-web chat), intelligent lead qualification with custom question flows, CRM
+hours or waste time on manual qualification. Phone and website chat,
+intelligent lead qualification with custom question flows, CRM
 handoff and booking integration, a live dashboard, 24/7 uptime. Voice calls
 run in English today; Arabic and Urdu voice can be added for a client by
 switching to a speech provider that has those voices, which is a
-configuration change rather than a rebuild. Typical clients: real estate
-agencies across the Gulf and US, and any service business with real inbound
-lead volume.
+configuration change rather than a rebuild. Built for real estate agencies
+in the Gulf and US, and for any service business with real inbound lead
+volume.
 
 **RAG Document Intelligence** - for teams that spend hours searching
 documents that should take seconds. Document ingestion (PDF, Word, web),

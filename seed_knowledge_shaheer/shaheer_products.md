@@ -7,11 +7,13 @@ in the system prompt.
 
 ## NexaDesk - live, this assistant's own product
 
-A 6-agent AI receptionist deployed for real estate agencies across the Gulf
-and US property management. Handles WhatsApp and voice inquiries, qualifies
+A 6-agent AI receptionist built for real estate agencies in the Gulf and for
+US property management. It answers phone calls and website chat, qualifies
 leads with intelligent questions, and books property viewings around the
-clock. Agencies using it wake up to scheduled viewings instead of missed
-messages after-hours.
+clock, so an agency wakes up to scheduled viewings instead of missed
+messages after hours. It does not answer WhatsApp: the channels are phone
+and website chat. The assistant on this line and on shaheer.dev runs on
+NexaDesk.
 
 Pricing: AED 1,300 setup + AED 300/month for the core package; US property
 management pricing available on request. Stack: Python, FastAPI, OpenAI

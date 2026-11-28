@@ -322,9 +322,9 @@ KNOWLEDGE BASE:
         "call_greeting": "This call may be recorded and transcribed. Hi, I'm {ai_name} from {company_name}. What are you building, or what brought you here?",
         "call_greeting_no_stock": "This call may be recorded and transcribed. Hi, I'm {ai_name} from {company_name}. What brings you here today?",
         "chat_greeting": (
-            "Hi there - I'm {ai_name}, {company_name}'s AI assistant, and this "
-            "conversation is already a live demo of what he builds. What brings "
-            "you to the site today?"
+            "Hi there - I'm {ai_name}, and this conversation is already a live "
+            "demo of what {company_name} builds. What brings you to the site "
+            "today?"
         ),
         "no_context_label": "No knowledge base content available yet.",
         "lead_summary_prompt": """\
