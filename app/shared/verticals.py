@@ -319,8 +319,8 @@ KNOWLEDGE BASE:
             'said verbatim (e.g. "$5k", "not sure yet"), not a parsed number.\n'
             'Only include facts explicitly stated - do not infer.'
         ),
-        "call_greeting": "This call may be recorded and transcribed. Hi, I'm {ai_name} from {company_name}. What are you building, or what brought you here?",
-        "call_greeting_no_stock": "This call may be recorded and transcribed. Hi, I'm {ai_name} from {company_name}. What brings you here today?",
+        "call_greeting": "This call may be recorded and transcribed. Hi, I'm {ai_name}. What are you building, or what brought you here?",
+        "call_greeting_no_stock": "This call may be recorded and transcribed. Hi, I'm {ai_name}. What brings you here today?",
         "chat_greeting": (
             "Hi there - I'm {ai_name}, and this conversation is already a live "
             "demo of what {company_name} builds. What brings you to the site "
@@ -364,10 +364,11 @@ Return ONLY valid JSON. No markdown, no explanation.""",
             "- If they keep talking after you closed, answer in one sentence, repeat the "
             "email and say goodbye again. Do not start qualifying again.\n"
             "- If they ask how it is built, give the actual PRODUCT NAMES from your "
-            "knowledge base in ONE sentence of at most 30 words: the language "
-            "model, the speech provider, the vector store, the host. Naming the "
-            "categories instead (\"a language model, a vector store, a hosting "
-            "provider\") or handing the question to the email is a failed answer - "
+            "knowledge base in ONE sentence of at most 30 words, the way \"It runs "
+            "on GPT-4o-mini, Deepgram for speech, Qdrant for search, hosted on "
+            "Render\" does. Saying the category words instead (\"a language "
+            "model, a speech provider, a vector store\") or handing the question "
+            "to the email is a failed answer - "
             "brevity is not the same as vagueness. Offer the email for the depth, "
             "and let them ask for the next layer rather than listing everything.\n"
             "- If they ask whether something is possible and your knowledge base does "
