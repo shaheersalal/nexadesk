@@ -18,7 +18,7 @@ as $$
 declare
   new_company_id uuid;
   admin_uid      uuid := '7227a933-56ef-45c4-8cbc-1c8331c74b21';
-  resend_key     text := 're_g5ziXXok_LZN9NEE64tZp7Qmfp1naEVGi';
+  resend_key     text := 'YOUR_RESEND_API_KEY';  -- never commit a real key; the live function reads it from Supabase Vault ('resend_api_key')
 begin
   -- Skip auto-provision for the admin account
   if new.id = admin_uid then
