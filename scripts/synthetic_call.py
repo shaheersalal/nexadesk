@@ -5,7 +5,16 @@ TwiML points at, plays caller questions as 8 kHz mu-law (Deepgram TTS), and
 transcribes everything the receptionist says back (Deepgram STT).
 Usage: python -I synthetic_call.py <nexa_desk .env path>
 """
-import asyncio, base64, json, re, sys, time, uuid, urllib.request, urllib.parse
+
+import asyncio
+import base64
+import json
+import re
+import sys
+import time
+import uuid
+import urllib.request
+import urllib.parse
 
 ENV = {}
 for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
@@ -32,20 +41,26 @@ def http(url, data=None, headers=None, method=None):
 
 
 def tts(text):
-    q = urllib.parse.urlencode({"model": "aura-asteria-en", "encoding": "mulaw",
-                                "sample_rate": 8000, "container": "none"})
-    _, audio = http(f"https://api.deepgram.com/v1/speak?{q}", json.dumps({"text": text}).encode(),
-                    {"Authorization": f"Token {DG}", "Content-Type": "application/json"})
+    q = urllib.parse.urlencode(
+        {"model": "aura-asteria-en", "encoding": "mulaw", "sample_rate": 8000, "container": "none"}
+    )
+    _, audio = http(
+        f"https://api.deepgram.com/v1/speak?{q}",
+        json.dumps({"text": text}).encode(),
+        {"Authorization": f"Token {DG}", "Content-Type": "application/json"},
+    )
     return audio
 
 
 def stt(audio):
     if not audio:
         return ""
-    q = urllib.parse.urlencode({"model": "nova-2", "encoding": "mulaw", "sample_rate": 8000,
-                                "punctuate": "true"})
-    _, body = http(f"https://api.deepgram.com/v1/listen?{q}", audio,
-                   {"Authorization": f"Token {DG}", "Content-Type": "application/octet-stream"})
+    q = urllib.parse.urlencode({"model": "nova-2", "encoding": "mulaw", "sample_rate": 8000, "punctuate": "true"})
+    _, body = http(
+        f"https://api.deepgram.com/v1/listen?{q}",
+        audio,
+        {"Authorization": f"Token {DG}", "Content-Type": "application/octet-stream"},
+    )
     return json.loads(body)["results"]["channels"][0]["alternatives"][0]["transcript"]
 
 
@@ -54,16 +69,28 @@ async def main():
     import websockets
 
     call_sid = "CA" + uuid.uuid4().hex
-    params = {"CallSid": call_sid, "From": FROM, "To": TO, "CallStatus": "ringing",
-              "Direction": "inbound", "AccountSid": ENV["TELEPHONY_ACCOUNT_SID"]}
+    params = {
+        "CallSid": call_sid,
+        "From": FROM,
+        "To": TO,
+        "CallStatus": "ringing",
+        "Direction": "inbound",
+        "AccountSid": ENV["TELEPHONY_ACCOUNT_SID"],
+    }
     url = f"{BASE}/voice/inbound"
     sig = RequestValidator(ENV["TELEPHONY_AUTH_TOKEN"]).compute_signature(url, params)
     t0 = time.time()
-    status, twiml = http(url, urllib.parse.urlencode(params).encode(),
-                         {"X-Twilio-Signature": sig, "User-Agent": "TwilioProxy/1.1",
-                          "Content-Type": "application/x-www-form-urlencoded"})
+    status, twiml = http(
+        url,
+        urllib.parse.urlencode(params).encode(),
+        {
+            "X-Twilio-Signature": sig,
+            "User-Agent": "TwilioProxy/1.1",
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+    )
     twiml = twiml.decode()
-    print(f"inbound webhook: HTTP {status} in {time.time()-t0:.2f}s")
+    print(f"inbound webhook: HTTP {status} in {time.time() - t0:.2f}s")
     m = re.search(r'<Stream url="([^"]+)"', twiml)
     if not m:
         print("NO STREAM in TwiML:", twiml)
@@ -78,6 +105,7 @@ async def main():
     last_rx = [0.0]
 
     async with websockets.connect(ws_url, user_agent_header=UA, open_timeout=20) as ws:
+
         async def reader():
             try:
                 async for raw in ws:
@@ -90,19 +118,36 @@ async def main():
 
         rtask = asyncio.create_task(reader())
         await ws.send(json.dumps({"event": "connected", "protocol": "Call", "version": "1.0.0"}))
-        await ws.send(json.dumps({"event": "start", "sequenceNumber": "1", "streamSid": stream_sid,
-                                  "start": {"streamSid": stream_sid, "callSid": call_sid,
-                                            "accountSid": ENV["TELEPHONY_ACCOUNT_SID"],
-                                            "tracks": ["inbound"],
-                                            "customParameters": {"call_sid": call_sid},
-                                            "mediaFormat": {"encoding": "audio/x-mulaw",
-                                                            "sampleRate": 8000, "channels": 1}}}))
+        await ws.send(
+            json.dumps(
+                {
+                    "event": "start",
+                    "sequenceNumber": "1",
+                    "streamSid": stream_sid,
+                    "start": {
+                        "streamSid": stream_sid,
+                        "callSid": call_sid,
+                        "accountSid": ENV["TELEPHONY_ACCOUNT_SID"],
+                        "tracks": ["inbound"],
+                        "customParameters": {"call_sid": call_sid},
+                        "mediaFormat": {"encoding": "audio/x-mulaw", "sampleRate": 8000, "channels": 1},
+                    },
+                }
+            )
+        )
         seq = [2]
 
         async def send(chunk):
-            await ws.send(json.dumps({"event": "media", "sequenceNumber": str(seq[0]),
-                                      "streamSid": stream_sid,
-                                      "media": {"payload": base64.b64encode(chunk).decode()}}))
+            await ws.send(
+                json.dumps(
+                    {
+                        "event": "media",
+                        "sequenceNumber": str(seq[0]),
+                        "streamSid": stream_sid,
+                        "media": {"payload": base64.b64encode(chunk).decode()},
+                    }
+                )
+            )
             seq[0] += 1
             await asyncio.sleep(0.02)
 
@@ -118,18 +163,17 @@ async def main():
             audio = bytes(received[mark:])
             text = await asyncio.to_thread(stt, audio)
             fa = f"{first:.2f}s" if first is not None else "NO AUDIO"
-            print(f"\n[{label}] first audio after {fa}, {len(audio)/8000:.1f}s of speech")
+            print(f"\n[{label}] first audio after {fa}, {len(audio) / 8000:.1f}s of speech")
             print(f"  says: {text!r}")
 
         await listen("greeting", time.time())
-        for q, clip in zip(QUESTIONS, clips):
+        for q, clip in zip(QUESTIONS, clips, strict=True):
             print(f"\ncaller: {q!r}")
             for i in range(0, len(clip), 160):
-                await send(clip[i:i + 160].ljust(160, b"\xff"))
+                await send(clip[i : i + 160].ljust(160, b"\xff"))
             await listen("reply", time.time())
 
-        await ws.send(json.dumps({"event": "stop", "streamSid": stream_sid,
-                                  "stop": {"callSid": call_sid}}))
+        await ws.send(json.dumps({"event": "stop", "streamSid": stream_sid, "stop": {"callSid": call_sid}}))
         await asyncio.sleep(1)
         rtask.cancel()
 
@@ -138,9 +182,15 @@ async def main():
     surl = f"{BASE}/voice/status"
     ssig = RequestValidator(ENV["TELEPHONY_AUTH_TOKEN"]).compute_signature(surl, sp)
     try:
-        st, _ = http(surl, urllib.parse.urlencode(sp).encode(),
-                     {"X-Twilio-Signature": ssig, "User-Agent": "TwilioProxy/1.1",
-                      "Content-Type": "application/x-www-form-urlencoded"})
+        st, _ = http(
+            surl,
+            urllib.parse.urlencode(sp).encode(),
+            {
+                "X-Twilio-Signature": ssig,
+                "User-Agent": "TwilioProxy/1.1",
+                "Content-Type": "application/x-www-form-urlencoded",
+            },
+        )
         print(f"\nstatus callback: HTTP {st}")
     except Exception as e:
         print("\nstatus callback failed:", e)
