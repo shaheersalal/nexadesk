@@ -66,3 +66,6 @@ supabase/.temp/
 demo.mp4
 demo_voice_reply.mp3
 tts_samples/
+*.env
+.credentials
+.credentials.json
