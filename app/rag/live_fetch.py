@@ -227,8 +227,8 @@ def phone_key(raw: str) -> str:
     Canonical Redis key for a phone-keyed live context.
 
     The web form and Twilio never agree on formatting: a visitor types
-    "0331 2228870" (or "+92 331 2228870", or "(781) 365-5768") while Twilio's
-    `From` is always E.164 ("+923312228870"). Keying on the raw string meant
+    "0300 1234567" (or "+92 300 1234567", or "(202) 555-0143") while Twilio's
+    `From` is always E.164 ("+923001234567"). Keying on the raw string meant
     the call looked up a key the browser had never written, so the caller's
     own site silently never reached the assistant - it just behaved as if no
     URL had been entered.
