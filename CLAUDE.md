@@ -33,6 +33,12 @@ than provision a second number — the old real-estate demo persona on that
 number is gone as of this session; anyone calling from the LinkedIn post now
 reaches the studio assistant instead.
 
+**2026-12-27: +1 781 365 5768 is the shaheer.dev studio line only.** The NexaDesk
+landing page (`dashboard/src/pages/Landing.jsx`) no longer shows it: its call
+buttons now go to the in-browser voice demo (`#try`, `/demo/voice`, which uses
+NexaDesk's own demo prompt) and the access request form. If NexaDesk gets its
+own demo number later, it needs its own company row.
+
 **Done this session, verified live (not just tested locally):**
 
 1. Applied `migrations/0005_company_vertical.sql`,

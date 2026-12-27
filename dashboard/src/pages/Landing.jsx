@@ -1,18 +1,18 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Phone } from 'lucide-react'
+import { Mic } from 'lucide-react'
 import FlightPath from '../components/flight/FlightPath'
 import Cruise from '../components/flight/Cruise'
 import VoiceDemoWidget from '../components/VoiceDemoWidget'
 import DemoPreviewModal from '../components/DemoPreviewModal'
 import '../styles/flight.css'
 
-/* The live demo line. E.164 for the tel: href, formatted for display. */
-const PHONE_E164 = '+17813655768'
-const PHONE_DISPLAY = '+1 (781) 365-5768'
-
-/* One conversion action, one label, reused verbatim in nav, hero and footer. */
-const CTA = 'Call the live line'
+/* NexaDesk has no public demo phone line of its own: the number that used to
+   be here now belongs to the shaheer.dev studio assistant. The demo is the
+   in-browser voice widget (#try), and the conversion action is the access
+   request form. */
+const CTA = 'Request access'
+const TRY = 'Speak to it in your browser'
 
 const METRICS = [
   { value: '24/7', label: 'Inbound calls answered', note: 'No voicemail, no queue' },
@@ -55,7 +55,7 @@ const PIPELINE = [
   { stage: 'Reply streams out', detail: 'Spoken from the first complete clause' },
 ]
 
-function Nav() {
+function Nav({ onRequestAccess }) {
   return (
     <header className="relative z-20">
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
@@ -73,13 +73,13 @@ function Nav() {
                 style={{ color: 'var(--ink-soft)' }}>
             Sign in
           </Link>
-          <a
-            href={`tel:${PHONE_E164}`}
+          <button
+            onClick={onRequestAccess}
             className="rounded-full px-4 py-2 text-[13.5px] font-medium transition-transform duration-[var(--motion-fast)] hover:-translate-y-px"
             style={{ border: '1px solid var(--panel-edge)', background: 'var(--panel)' }}
           >
             {CTA}
-          </a>
+          </button>
         </div>
       </nav>
     </header>
@@ -87,7 +87,7 @@ function Nav() {
 }
 
 /* Fold: stacked. Headline sits ~22% down the fold; nothing else rides it. */
-function Hero() {
+function Hero({ onRequestAccess }) {
   return (
     <section className="relative z-10 mx-auto flex min-h-[88vh] max-w-4xl flex-col justify-start px-6 pb-24 pt-[22vh] text-center">
       <h1 className="text-balance text-[clamp(2.6rem,7vw,4.6rem)] font-semibold leading-[1.02] tracking-[-0.035em]">
@@ -105,16 +105,20 @@ function Hero() {
 
       <div className="mt-10 flex flex-col items-center gap-4">
         <a
-          href={`tel:${PHONE_E164}`}
+          href="#try"
           className="group inline-flex items-center gap-3 rounded-full px-7 py-4 text-[19px] font-semibold tracking-[-0.01em] text-white shadow-lg transition-transform duration-[var(--motion-base)] ease-[var(--ease-out)] hover:-translate-y-0.5"
           style={{ background: 'var(--accent-cta)', boxShadow: '0 1px 2px rgba(0,0,0,.16), 0 14px 34px -12px rgba(200,112,58,.55)' }}
         >
-          <Phone className="h-[18px] w-[18px]" />
-          {PHONE_DISPLAY}
+          <Mic className="h-[18px] w-[18px]" />
+          {TRY}
         </a>
-        <p className="text-[13px]" style={{ color: 'var(--ink-mute)' }}>
-          Dial it now — it answers. No signup, no form.
-        </p>
+        <button
+          onClick={onRequestAccess}
+          className="text-[13px] underline decoration-1 underline-offset-4 transition-opacity hover:opacity-70"
+          style={{ color: 'var(--ink-mute)' }}
+        >
+          Or request access for your agency
+        </button>
       </div>
     </section>
   )
@@ -182,13 +186,13 @@ function Pipeline() {
 
 function TryInBrowser() {
   return (
-    <section className="relative z-10 mx-auto max-w-2xl px-6 py-24">
+    <section id="try" className="relative z-10 mx-auto max-w-2xl scroll-mt-8 px-6 py-24">
       <div className="lift panel r-lg p-8">
         <p className="text-[13px]" style={{ color: 'var(--ink-mute)' }}>
-          Somewhere you cannot take a call?
+          The same pipeline that answers your agency's phone
         </p>
         <h2 className="mt-2 text-[1.6rem] font-semibold tracking-[-0.025em]">
-          Speak to it here instead
+          Speak to it here
         </h2>
         <div className="mt-8">
           <VoiceDemoWidget />
@@ -206,16 +210,13 @@ function FinalCall({ onRequestAccess }) {
       </h2>
       <div className="lift mt-9 flex flex-col items-center gap-4">
         <a
-          href={`tel:${PHONE_E164}`}
+          href="#try"
           className="inline-flex items-center gap-3 rounded-full px-7 py-4 text-[18px] font-semibold text-white transition-transform duration-[var(--motion-base)] ease-[var(--ease-out)] hover:-translate-y-0.5"
           style={{ background: 'var(--accent-cta)', boxShadow: '0 12px 30px -12px rgba(200,112,58,.5)' }}
         >
-          <Phone className="h-[17px] w-[17px]" />
-          {PHONE_DISPLAY}
+          <Mic className="h-[17px] w-[17px]" />
+          {TRY}
         </a>
-        <p className="text-[13px]" style={{ color: 'var(--ink-mute)' }}>
-          A US number, dialable worldwide. Your usual international rates apply.
-        </p>
         <button
           onClick={onRequestAccess}
           className="mt-2 text-[14px] underline decoration-1 underline-offset-4 transition-opacity hover:opacity-70"
@@ -228,7 +229,7 @@ function FinalCall({ onRequestAccess }) {
   )
 }
 
-function Footer() {
+function Footer({ onRequestAccess }) {
   return (
     <footer className="relative z-10 border-t" style={{ borderColor: 'var(--hairline)' }}>
       <div className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-12 sm:flex-row sm:items-center sm:justify-between">
@@ -239,7 +240,7 @@ function Footer() {
           </p>
         </div>
         <nav className="flex flex-wrap gap-x-7 gap-y-3 text-[13.5px]" style={{ color: 'var(--ink-soft)' }}>
-          <a href={`tel:${PHONE_E164}`} className="hover:opacity-70">{CTA}</a>
+          <button onClick={onRequestAccess} className="hover:opacity-70">{CTA}</button>
           <Link to="/login" className="hover:opacity-70">Sign in</Link>
         </nav>
       </div>
@@ -249,13 +250,14 @@ function Footer() {
 
 export default function Landing() {
   const [accessOpen, setAccessOpen] = useState(false)
+  const openAccess = () => setAccessOpen(true)
 
   return (
     <div className="flight-field relative min-h-screen font-sans antialiased">
       <FlightPath />
-      <Nav />
+      <Nav onRequestAccess={openAccess} />
       <main>
-        <Hero />
+        <Hero onRequestAccess={openAccess} />
         <Proof />
         <Cruise
           eyebrow="On board"
@@ -265,9 +267,9 @@ export default function Landing() {
         />
         <Pipeline />
         <TryInBrowser />
-        <FinalCall onRequestAccess={() => setAccessOpen(true)} />
+        <FinalCall onRequestAccess={openAccess} />
       </main>
-      <Footer />
+      <Footer onRequestAccess={openAccess} />
       {accessOpen && <DemoPreviewModal onClose={() => setAccessOpen(false)} />}
     </div>
   )
